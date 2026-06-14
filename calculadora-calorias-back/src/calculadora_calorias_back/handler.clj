@@ -23,23 +23,30 @@
 
   (POST "/alimentos" req
     (let [{:keys [descricao quantidade data]} (:body req)
-          calorias (externa/calorias-alimento descricao quantidade)
-          transacao {:tipo "ganho"
-                     :descricao descricao
-                     :quantidade quantidade
-                     :data data
-                     :calorias calorias}]
-      (como-json (db/registrar-transacao transacao) 201)))
+          calorias (externa/calorias-alimento descricao quantidade)]
+      (if (some? calorias)
+        (let [transacao {:tipo "ganho"
+                         :descricao descricao
+                         :quantidade quantidade
+                         :data data
+                         :calorias calorias}]
+          (como-json (db/registrar-transacao transacao) 201))
+        (como-json {:erro "Alimento nao encontrado. Informe o alimento em ingles."}
+                   422))))
 
   (POST "/atividades" req
     (let [{:keys [descricao duracao data]} (:body req)
-          calorias (externa/calorias-atividade descricao duracao)
-          transacao {:tipo "perda"
-                     :descricao descricao
-                     :duracao duracao
-                     :data data
-                     :calorias calorias}]
-      (como-json (db/registrar-transacao transacao) 201)))
+          peso-em-kg (:peso (db/usuario))
+          calorias (externa/calorias-atividade descricao duracao peso-em-kg)]
+      (if (some? calorias)
+        (let [transacao {:tipo "perda"
+                         :descricao descricao
+                         :duracao duracao
+                         :data data
+                         :calorias calorias}]
+          (como-json (db/registrar-transacao transacao) 201))
+        (como-json {:erro "Atividade nao encontrada. Informe a atividade em ingles."}
+                   422))))
 
   (GET "/extrato" {params :params}
     (como-json {:transacoes (dominio/extrato (db/transacoes)

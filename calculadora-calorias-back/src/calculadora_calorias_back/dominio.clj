@@ -1,9 +1,12 @@
 (ns calculadora-calorias-back.dominio)
 
+(defn vazio? [valor]
+  (or (nil? valor) (= "" valor)))
+
 (defn no-periodo? [inicio fim transacao]
     (let [data (:data transacao)]
-      (and (or (nil? inicio) (<= (compare inicio data) 0))
-           (or (nil? fim) (>= (compare fim data) 0)))))
+      (and (or (vazio? inicio) (<= (compare inicio data) 0))
+           (or (vazio? fim) (>= (compare fim data) 0)))))
 
 (defn extrato [transacoes inicio fim]
     (filter (partial no-periodo? inicio fim) transacoes))
@@ -16,4 +19,5 @@
 (defn saldo [transacoes inicio fim]
     (->> (extrato transacoes inicio fim)
          (map valor-com-sinal)
-         (reduce + 0)))
+         (reduce + 0)
+         (#(/ (Math/round (* % 100.0)) 100.0))))
